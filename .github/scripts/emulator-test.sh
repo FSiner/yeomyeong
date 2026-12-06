@@ -77,7 +77,9 @@ log "PASS  install"
 adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null
 shot 01_setup 10
 check "첫 실행에 권한 안내 화면" "$(has_text '사용 정보 접근')"
+adb shell input swipe 540 1800 540 300 300; adb shell input swipe 540 1800 540 300 300
 check "권한이 없으면 다 했어요 버튼 대신 안내" "$(has_text '필수 권한 3개를 먼저')"
+shot 01b_setup_bottom 1
 
 # 권한을 켠다 (실제 폰에서는 사용자가 안내를 따라 켠다)
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
@@ -88,6 +90,7 @@ adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS
 adb shell am force-stop "$PKG"
 adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null
 sleep 4
+adb shell input swipe 540 1800 540 300 300; adb shell input swipe 540 1800 540 300 300
 check "권한을 켜면 다 했어요 버튼" "$(has_text '다 했어요')"
 shot 02_setup_done 1
 
