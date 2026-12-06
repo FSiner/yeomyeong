@@ -6,7 +6,8 @@ PKG=app.yeomyeong
 OUT=shots
 mkdir -p "$OUT"
 FAIL=0
-adb() { timeout 45 command adb "$@"; }
+ADB_BIN="$(command -v adb)"
+adb() { timeout 45 "$ADB_BIN" "$@"; }
 log() { echo "$*" | tee -a "$OUT/result.txt"; }
 check() { if [ "$2" = "1" ]; then log "PASS  $1"; else log "FAIL  $1"; FAIL=1; fi; }
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; }
