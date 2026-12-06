@@ -26,10 +26,12 @@ tap_text() {
 import re, sys, xml.etree.ElementTree as ET
 want = sys.argv[1]
 root = ET.parse('/tmp/ui.xml').getroot()
-for n in root.iter('node'):
-    if want in (n.get('text') or '') or want in (n.get('content-desc') or ''):
-        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-        print((x1 + x2) // 2, (y1 + y2) // 2); break
+nodes = list(root.iter('node'))
+hit = [n for n in nodes if want in ((n.get('text') or '').strip(), (n.get('content-desc') or '').strip())]
+hit = hit or [n for n in nodes if want in (n.get('text') or '') or want in (n.get('content-desc') or '')]
+if hit:
+    x1, y1, x2, y2 = map(int, re.findall(r'\d+', hit[0].get('bounds')))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
 EOF
 )
   [ -n "$xy" ] || return 1
@@ -110,6 +112,7 @@ shot 03_home 8
 tap_text "세면대" ; shot 04_target 3
 
 # 4. 지금 잠가 보기
+check "미션 사진 화면이 열림" "$(has_text '이 사진을 쓰는 잠금')"
 tap_text "지금 잠가 보기" || bc LOCK
 shot 05_locked 4
 check "잠가 보기 후 덮개가 덮임" "$(overlay_on)"
