@@ -6,6 +6,7 @@ PKG=app.yeomyeong
 OUT=shots
 mkdir -p "$OUT"
 FAIL=0
+adb() { timeout 45 command adb "$@"; }
 log() { echo "$*" | tee -a "$OUT/result.txt"; }
 check() { if [ "$2" = "1" ]; then log "PASS  $1"; else log "FAIL  $1"; FAIL=1; fi; }
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; }
@@ -34,6 +35,13 @@ EOF
   adb shell input tap $xy
 }
 
+# 막 켜진 가상 폰이 안정될 때까지 기다린다
+adb wait-for-device
+for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 2; done
+sleep 45
+adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
@@ -45,7 +53,7 @@ log "PASS  install"
 
 # 1. 권한 없이 처음 열면 권한 안내가 나온다
 adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null
-shot 01_setup 5
+shot 01_setup 10
 tap_text "여명을 쓰기 전에" >/dev/null 2>&1; check "첫 실행에 권한 안내 화면" "$(grep -q '사용 정보 접근' /tmp/ui.xml && echo 1 || echo 0)"
 
 # 권한을 켠다 (실제 폰에서는 사용자가 안내를 따라 켠다)
@@ -68,7 +76,7 @@ bc SEED
 sleep 2
 adb shell am force-stop "$PKG"
 adb shell am start -n "$PKG/.ui.MainActivity" >/dev/null
-shot 03_home 5
+shot 03_home 8
 tap_text "세면대" ; shot 04_target 3
 
 # 4. 지금 잠가 보기
