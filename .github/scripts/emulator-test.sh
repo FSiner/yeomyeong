@@ -26,7 +26,13 @@ tap_text() {
 import re, sys, xml.etree.ElementTree as ET
 want = sys.argv[1]
 root = ET.parse('/tmp/ui.xml').getroot()
-nodes = list(root.iter('node'))
+parent = {c: p for p in root.iter() for c in p}
+def clickable(n):
+    while n is not None:
+        if n.get('clickable') == 'true': return True
+        n = parent.get(n)
+    return False
+nodes = sorted(root.iter('node'), key=lambda n: not clickable(n))
 hit = [n for n in nodes if want in ((n.get('text') or '').strip(), (n.get('content-desc') or '').strip())]
 hit = hit or [n for n in nodes if want in (n.get('text') or '') or want in (n.get('content-desc') or '')]
 if hit:
