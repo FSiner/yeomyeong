@@ -1,0 +1,100 @@
+name: 여명 설치 파일 만들기
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: 서명 키 준비
+        env:
+          KEYSTORE_B64: ${{ secrets.YM_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/yeomyeong.p12"
+            echo "YM_KEYSTORE=$RUNNER_TEMP/yeomyeong.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::서명 키가 없어 시험용 키로 서명해요"
+          fi
+      - name: 빌드
+        env:
+          YM_KEYSTORE_PASSWORD: ${{ secrets.YM_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon :app:assembleRelease :app:assembleDebug
+      - name: 설치 파일 이름 정리
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk out/yeomyeong.apk
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk out/yeomyeong-32bit.apk
+          ls -la out app/build/outputs/apk/debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yeomyeong-release
+          path: out/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yeomyeong-debug-x86_64
+          path: app/build/outputs/apk/debug/app-x86_64-debug.apk
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: yeomyeong-release
+          path: out
+      - name: GitHub 릴리스에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" out/yeomyeong.apk out/yeomyeong-32bit.apk \
+            --title "여명 1.0.${{ github.run_number }}" \
+            --notes-file .github/RELEASE_NOTES.md \
+            --latest
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: yeomyeong-debug-x86_64
+          path: apk
+      - name: 가상 폰 가속 켜기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: 가상 폰에서 눌러 보기
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene
+          script: bash .github/scripts/emulator-test.sh apk/app-x86_64-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-shots
+          path: shots

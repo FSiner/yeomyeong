@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시험용 빌드에만 들어간다. 가상 폰 자동 점검에서 견본 데이터를 넣고 사진 비교를 돌린다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <receiver
+            android:name=".debug.DebugReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="app.yeomyeong.debug.SEED" />
+                <action android:name="app.yeomyeong.debug.MATCH" />
+                <action android:name="app.yeomyeong.debug.LOCK" />
+                <action android:name="app.yeomyeong.debug.STATE" />
+                <action android:name="app.yeomyeong.debug.OPEN_EMERGENCY" />
+                <action android:name="app.yeomyeong.debug.OPEN_CAMERA" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
