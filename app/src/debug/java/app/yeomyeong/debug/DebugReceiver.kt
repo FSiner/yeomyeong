@@ -48,6 +48,19 @@ class DebugReceiver : BroadcastReceiver() {
             Store.saveAlarm(alarm)
             Scheduler.schedule(context, alarm)
         }
+        if (Store.records.value.isEmpty()) {
+            val zone = java.time.ZoneId.systemDefault()
+            val today = java.time.LocalDate.now()
+            for (ago in 40 downTo 1) {
+                if (ago % 7 == 3) continue
+                val day = today.minusDays(ago.toLong())
+                val weekend = day.dayOfWeek.value >= 6
+                val start = day.atTime(if (weekend) 8 else 7, if (weekend) 30 else 0).atZone(zone).toInstant().toEpochMilli()
+                val took = (60 + (ago * 37) % 540) * 1000L
+                val method = if (ago % 11 == 5) app.yeomyeong.data.Method.EMERGENCY else app.yeomyeong.data.Method.PHOTO
+                Store.addRecord(app.yeomyeong.data.Record(Store.newId(), start, start + took, method, if (ago % 2 == 0) "세면대" else "커피머신"))
+            }
+        }
         Store.setPhrase("wake up now please")
         Store.setupSeen = true
         Log.i(TAG, "SEED done targets=${Store.targets.value.size}")

@@ -178,6 +178,11 @@ shot 15_home_after 3
 tap_text "설정" ; shot 16_settings 3
 adb shell input keyevent KEYCODE_BACK
 tap_text "기록 전체" ; shot 17_history 3
+check "기록 화면에 달력이 보임" "$(has_text '사진으로 풂')"
+tap_text "이전 달" ; shot 18_history_prev 2
+adb shell input swipe 540 1700 540 500 400
+shot 19_history_chart 2
+check "요일별 시각 그래프가 보임" "$(has_text '요일별로 일어난 시각')"
 
 adb logcat -d -b crash > "$OUT/crash.txt" 2>/dev/null
 check "앱이 한 번도 죽지 않음" "$( grep -q "$PKG" "$OUT/crash.txt" && echo 0 || echo 1)"
