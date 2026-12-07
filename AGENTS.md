@@ -30,7 +30,7 @@
 - 사진·잠금·기록·문장은 폰 안에만. 앱을 지우면 사라진다. 서버 없음.
 
 ### 설치 파일
-- GitHub 비공개 저장소 FSiner/yeomyeong. main에 올리면 자동으로 빌드해 릴리스에 yeomyeong.apk(64비트)·yeomyeong-32bit.apk를 올린다.
+- GitHub 공개 저장소 FSiner/yeomyeong. main에 올리면 자동으로 빌드해 릴리스에 yeomyeong.apk(64비트)·yeomyeong-32bit.apk를 올린다.
 - 다른 브랜치는 빌드와 가상 폰 점검만 한다. 점검 화면은 emulator-shots 아티팩트. 20개 점검이 모두 통과한다.
 - 실제 카메라로 비춰 푸는 것과 실제 알람 시각에 잠기는 것은 가상 폰에서 확인할 수 없어 사용자 폰에서 봐야 한다.
 - 서명 키는 저장소 비밀값(YM_KEYSTORE_B64, YM_KEYSTORE_PASSWORD)에 있다. 바꾸면 기존 설치 위에 업데이트가 안 된다.
